@@ -1,0 +1,25 @@
+.article-green {
+    border: round green;
+    padding: 1 2;
+    margin-bottom: 1;
+    height: auto;
+}
+
+.article-purple {
+    border: round purple;
+    padding: 1 2;
+    margin-bottom: 1;
+    height: auto;
+}
+
+.article-green Button {
+    margin-top: 1;
+    width: auto;
+}
+
+#back-btn {
+    margin-top: 3;
+    dock: top;
+    width: auto;
+    align-horizontal: right;
+}
