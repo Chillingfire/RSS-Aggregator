@@ -2,9 +2,9 @@ import feedparser
 import os
 from dotenv import load_dotenv
 from textual.app import App, ComposeResult
-from textual.containers import HorizontalGroup, VerticalScroll
+from textual.containers import HorizontalGroup, VerticalScroll, Horizontal
 from textual.screen import Screen
-from textual.widgets import Footer, Header, Static, Button
+from textual.widgets import Footer, Header, Static, Button, Input
 from html.parser import HTMLParser
 from supabase import create_client
 import uuid
@@ -87,14 +87,26 @@ class Article(Static):
 
 class Feed(HorizontalGroup):
     def compose(self) -> ComposeResult:
-        rss_links = ["https://googleprojectzero.blogspot.com/feeds/posts/default", "https://feeds.feedburner.com/TheHackersNews"]
+        rss_sources = []
+        default_source = ["https://googleprojectzero.blogspot.com/feeds/posts/default"]
+        try:
+            rss_feed_sources_response = supabase_client.table("rss_feed_sources").select("*").execute()
+            rss_sources = [source["rss_feed_link"] for source in rss_feed_sources_response.data]
+            self.notify("✅ Successfully retrieved RSS sources")
+        except Exception as e:
+            self.notify("❌ Failed to retrieve RSS sources, using default RSS source" + str(e))
+            rss_sources = default_source
 
         with VerticalScroll():
-            for link in rss_links:
+            for link in rss_sources:
                 feed = feedparser.parse(link)
                 for entry in feed.entries:
                     article_id = "article-" + str(uuid.uuid4())
                     yield Article(article_id=article_id, title=entry.title, link=entry.link, published=entry.published, summary=entry.summary)
+        
+        with Horizontal(id="input_bar"):
+            yield Input(placeholder="Add RSS feed URL...", id="rss_input")
+            yield Button("Add RSS Link", id="add_feed_btn")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if isinstance(event.button, ArticleBookmarkButton):
@@ -102,6 +114,11 @@ class Feed(HorizontalGroup):
 
         if isinstance(event.button, ArticleViewButton):
             self.app.push_screen(ArticleScreen(article_dict=event.button.article_dict))
+
+        if isinstance(event.button.id, "add_feed_btn"):
+            input_value = self.query_one("#rss_input", Input).value
+            supabase_client.table("rss_feed_sources").upsert(input_value).execute()
+
 
 class SecurityApp(App):
     """A Textual app to manage stopwatches."""
